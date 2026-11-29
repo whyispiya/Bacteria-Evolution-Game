@@ -1,0 +1,1158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bactery</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            width: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #ffffff;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+
+        #game {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #ffffff;
+            border-radius: 22px;
+        }
+
+        #bactery_container {
+            position: relative;
+            width: 100%;
+            height: 650px;
+            margin: 0 auto;
+            background-image: url("background.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            border: 3px solid #287b4b;
+            border-radius: 18px;
+            overflow: hidden;
+            cursor: crosshair;
+            outline: 2px solid #b7d9c1;
+            outline-offset: 4px;
+        }
+
+        #dashboard-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            background: rgba(12, 35, 20, 0.12);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            cursor: default;
+        }
+
+        #dashboard-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #dashboard-toggle {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 11;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 11px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 12px;
+            background: rgba(40, 123, 75, 0.96);
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 16px rgba(20, 70, 40, 0.2);
+        }
+
+        #dashboard-toggle:hover {
+            background: #20683d;
+        }
+
+        #dashboard {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 290px;
+            max-width: calc(100% - 24px);
+            max-height: calc(100% - 24px);
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(213, 233, 217, 0.95);
+            border-radius: 18px;
+            box-shadow: 0 12px 35px rgba(20, 65, 38, 0.25);
+            z-index: 12;
+            cursor: default;
+            transform: translateX(calc(100% + 24px));
+            opacity: 0;
+            visibility: hidden;
+            transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #dashboard.open {
+            transform: translateX(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: rgba(40, 123, 75, 0.97);
+            color: white;
+        }
+
+        .dashboard-header h3 {
+            margin: 0;
+            font-size: 16px;
+            flex: 1;
+        }
+
+        .dashboard-close {
+            border: 0;
+            background: rgba(255, 255, 255, 0.18);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .dashboard-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .bacteria-icon {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        .stat-label {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .stat-icon {
+            width: 19px;
+            height: 19px;
+            object-fit: contain;
+            flex: 0 0 19px;
+        }
+
+        .stats-content {
+            padding: 16px;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #496354;
+        }
+
+        .stat-row span:last-child {
+            font-weight: bold;
+            color: #245d3c;
+            text-align: right;
+        }
+
+        .status-badge {
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #d9f5df;
+            color: #237943 !important;
+            text-transform: capitalize;
+        }
+
+        #dashboard hr {
+            border: none;
+            border-top: 1px solid #e3eee5;
+            margin: 5px 0 16px;
+        }
+
+        .progress-section {
+            margin-top: 20px;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #496354;
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            height: 9px;
+            width: 100%;
+            background: #e7efe9;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        #growth-progress {
+            height: 100%;
+            width: 0%;
+            background: #40a96a;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        #bactery {
+            position: absolute;
+            width: 67px;
+            height: 61px;
+            left: 0;
+            top: 0;
+            z-index: 2;
+            pointer-events: none;
+            object-fit: contain;
+            transform-origin: center center;
+        }
+
+        #bactery.walking {
+            animation: walk-bob 0.35s ease-in-out infinite alternate;
+        }
+
+        #bactery.growth-animation {
+            animation: growth-pop 0.65s ease-out;
+        }
+
+        @keyframes walk-bob {
+            from {
+                translate: 0 0;
+            }
+
+            to {
+                translate: 0 -3px;
+            }
+        }
+
+        @keyframes growth-pop {
+            0% {
+                scale: 1;
+            }
+
+            45% {
+                scale: 1.25;
+            }
+
+            70% {
+                scale: 0.95;
+            }
+
+            100% {
+                scale: 1;
+            }
+        }
+
+        #predator {
+            position: absolute;
+            width: 48px;
+            height: 64px;
+            left: 0;
+            top: 0;
+            z-index: 3;
+            object-fit: contain;
+            pointer-events: none;
+            transform-origin: center center;
+            transition: transform 0.12s linear;
+        }
+
+        #predator.predator-enter {
+            animation: predator-appear 0.5s ease-out forwards;
+        }
+
+        #predator.predator-exit {
+            animation: predator-disappear 0.45s ease-in forwards;
+        }
+
+        @keyframes predator-appear {
+            0% {
+                opacity: 0;
+                scale: 0.3;
+            }
+
+            70% {
+                opacity: 1;
+                scale: 1.12;
+            }
+
+            100% {
+                opacity: 1;
+                scale: 1;
+            }
+        }
+
+        @keyframes predator-disappear {
+            from {
+                opacity: 1;
+                scale: 1;
+            }
+
+            to {
+                opacity: 0;
+                scale: 0.3;
+            }
+        }
+
+        .food {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        #instructions {
+            margin: 18px 0 0;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            #game {
+                padding: 12px;
+                border-radius: 16px;
+            }
+
+            #bactery_container {
+                height: 600px;
+            }
+
+            #dashboard-toggle {
+                top: 12px;
+                right: 12px;
+                padding: 10px 12px;
+            }
+
+            #dashboard {
+                width: 270px;
+                top: 10px;
+                right: 10px;
+                max-height: calc(100% - 20px);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <div id="bactery_container" onclick="interaction_handler(event)">
+
+        <button id="dashboard-toggle" type="button" onclick="toggle_dashboard(true, event)">
+            <span>☰</span>
+            <span> Bactery Info</span>
+        </button>
+
+        <div id="dashboard-backdrop" onclick="toggle_dashboard(false, event)"></div>
+
+        <div id="dashboard" onclick="event.stopPropagation()" aria-hidden="true">
+
+            <div class="dashboard-header">
+                <img class="bacteria-icon" src="bactery_new.png" alt="">
+                <h3>Bactery Information</h3>
+                <button class="dashboard-close" type="button" aria-label="Close information panel" onclick="toggle_dashboard(false, event)">×</button>
+            </div>
+
+            <div class="stats-content">
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="status.png" alt="">Status</span>
+                    <span id="status" class="status-badge">Moving</span>
+                </div>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="speed.png" alt="">Speed</span>
+                    <span id="speed">2.5 px/frame</span>
+                </div>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="fd_6.png" alt="">Food Eaten</span>
+                    <span id="eaten">0</span>
+                </div>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="scale.png" alt="">Scale</span>
+                    <span id="scale">1.00x</span>
+                </div>
+
+                <hr>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="fd_3.png" alt="">Food Remaining</span>
+                    <span id="remaining">0</span>
+                </div>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="growth.png" alt="">Total Growth</span>
+                    <span id="growth">0</span>
+                </div>
+
+                <div class="stat-row">
+                    <span class="stat-label"><img class="stat-icon" src="predator.png" alt="">Predator</span>
+                    <span id="predator-status">None</span>
+                </div>
+
+                <div class="progress-section">
+                    <div class="progress-label">
+                        <span>Growth Progress</span>
+                        <span id="progress-text">0/10</span>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div id="growth-progress"></div>
+                    </div>
+                </div>
+
+                <div class="stat-row" style="margin-top: 16px; margin-bottom: 0;">
+                    <span class="stat-label"><img class="stat-icon" src="total.png" alt="">Maximum Size</span>
+                    <span>1.50x</span>
+                </div>
+
+            </div>
+        </div>
+
+        <img id="bactery" src="bactery_new.png" alt="Bactery">
+
+    </div>
+
+    <p id="instructions">
+        Click anywhere in the environment to spawn food.
+    </p>
+
+</div>
+
+<script>
+    // elements
+    var container = document.getElementById("bactery_container");
+    var bactery = document.getElementById("bactery");
+
+    var states = {
+        moving: false,
+        eating: false,
+        resting: false,
+        idle: false,
+        fleet: false,
+        growing: false
+    };
+
+    // food settings
+    var food_types = [
+        { image: "fd_1.png", value: 1 },
+        { image: "fd_2.png", value: 2 },
+        { image: "fd_3.png", value: 2 },
+        { image: "fd_4.png", value: 2 },
+        { image: "fd_5.png", value: 3 },
+        { image: "fd_6.png", value: 3 }
+    ];
+
+    var foods = [];
+    var food_id_counter = 0;
+
+    // bacteria settings
+    var speed = 2.5;
+    var food_eaten = 0;
+    var scale = 1;
+    var total_growth = 0;
+
+    var growth_threshold = 10;
+    var maximum_scale = 1.5;
+
+    var eating_duration = 1000;
+    var resting_duration = 2000;
+
+    var eating_timeout_timer = 0;
+    var resting_timeout_timer = 0;
+    var idle_timeout_timer = 0;
+
+    var rotation = 0;
+    var animation_scale = 1;
+
+    var target_position = {
+        x: 250,
+        y: 250
+    };
+
+    // predator settings
+    var predator = null;
+
+    var predator_width = 48;
+    var predator_height = 64;
+
+    var predator_speed = 1.4;
+    var predator_detection_range = 170;
+    var predator_safe_range = 230;
+
+    var predator_lifetime = 12000;
+    var predator_spawn_timer = 0;
+    var predator_spawn_delay = random_spawn_delay();
+
+    // predator turning
+    var predator_angle = 0;
+    var predator_turn_speed = 0.12;
+
+    // open and close the information sidebar
+    function toggle_dashboard(open, event) {
+        if (event) {
+            event.stopPropagation();
+        }
+
+        let dashboard = document.getElementById("dashboard");
+        let backdrop = document.getElementById("dashboard-backdrop");
+        let toggle = document.getElementById("dashboard-toggle");
+
+        dashboard.classList.toggle("open", open);
+        backdrop.classList.toggle("open", open);
+        dashboard.setAttribute("aria-hidden", String(!open));
+        toggle.setAttribute("aria-expanded", String(open));
+    }
+
+    // change state
+    function set_state(state) {
+        for (let key in states) {
+            states[key] = false;
+        }
+
+        states[state] = true;
+
+        bactery.classList.toggle(
+            "walking",
+            state === "moving" || state === "fleet"
+        );
+    }
+
+    // random predator spawn delay
+    function random_spawn_delay() {
+        return 15000 + Math.random() * 5000;
+    }
+
+    // trigger animation
+    function trigger_animation(element, class_name) {
+        element.classList.remove(class_name);
+        void element.offsetWidth;
+        element.classList.add(class_name);
+    }
+
+    // get bacteria position
+    function get_bactery_position() {
+        return {
+            x: parseFloat(bactery.style.left) || 0,
+            y: parseFloat(bactery.style.top) || 0
+        };
+    }
+
+    // get bacteria center
+    function get_bactery_center() {
+        let position = get_bactery_position();
+
+        return {
+            x: position.x + bactery.offsetWidth / 2,
+            y: position.y + bactery.offsetHeight / 2
+        };
+    }
+
+    // update bacteria appearance
+    function update_bactery_transform() {
+        bactery.style.width = (67 * scale) + "px";
+        bactery.style.height = (61 * scale) + "px";
+
+        bactery.style.transform =
+            "rotate(" + rotation + "deg) scale(" + animation_scale + ")";
+    }
+
+    // initialize
+    function initialize() {
+        update_bactery_transform();
+
+        let max_x = container.clientWidth - bactery.offsetWidth;
+        let max_y = container.clientHeight - bactery.offsetHeight;
+
+        bactery.style.left = Math.max(0, max_x / 2) + "px";
+        bactery.style.top = Math.max(0, max_y / 2) + "px";
+
+        generate_random_target();
+        set_state("moving");
+    }
+
+    // generate random target
+    function generate_random_target() {
+        let max_x = Math.max(0, container.clientWidth - bactery.offsetWidth);
+        let max_y = Math.max(0, container.clientHeight - bactery.offsetHeight);
+
+        target_position = {
+            x: Math.random() * max_x,
+            y: Math.random() * max_y
+        };
+    }
+
+    // spawn food
+    function interaction_handler(event) {
+        let rect = container.getBoundingClientRect();
+
+        let touch = {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top
+        };
+
+        let index = Math.floor(Math.random() * food_types.length);
+        let selected_food = food_types[index];
+
+        let food_id = "food_" + food_id_counter++;
+
+        let food_image = document.createElement("img");
+
+        food_image.src = selected_food.image;
+        food_image.className = "food";
+        food_image.dataset.foodId = food_id;
+
+        food_image.style.left = (touch.x - 10) + "px";
+        food_image.style.top = (touch.y - 10) + "px";
+
+        container.appendChild(food_image);
+
+        foods.push({
+            x: touch.x,
+            y: touch.y,
+            val: selected_food.value,
+            id: food_id
+        });
+    }
+
+    // find nearest food
+    function find_nearest_food() {
+        if (foods.length === 0) {
+            return null;
+        }
+
+        let center = get_bactery_center();
+        let nearest = null;
+        let nearest_distance = Infinity;
+
+        foods.forEach(food => {
+            let dx = food.x - center.x;
+            let dy = food.y - center.y;
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < nearest_distance) {
+                nearest_distance = distance;
+                nearest = food;
+            }
+        });
+
+        return nearest;
+    }
+
+    // detect food
+    function food_nearby() {
+        let center = get_bactery_center();
+
+        for (let i = 0; i < foods.length; i++) {
+            let food = foods[i];
+
+            let dx = food.x - center.x;
+            let dy = food.y - center.y;
+
+            let distance = Math.sqrt(dx * dx + dy * dy);
+
+            let detection_range =
+                Math.max(bactery.offsetWidth, bactery.offsetHeight) / 2 + 10;
+
+            if (distance <= detection_range) {
+                food_eaten += food.val;
+
+                let food_element = container.querySelector(
+                    '[data-food-id="' + food.id + '"]'
+                );
+
+                if (food_element) {
+                    food_element.remove();
+                }
+
+                foods.splice(i, 1);
+
+                eating_timeout_timer = 0;
+                animation_scale = 1;
+
+                set_state("eating");
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // move bacteria
+    function move_to() {
+        let position = get_bactery_position();
+        let nearest_food = find_nearest_food();
+
+        if (nearest_food) {
+            target_position = {
+                x: nearest_food.x - bactery.offsetWidth / 2,
+                y: nearest_food.y - bactery.offsetHeight / 2
+            };
+        }
+
+        let dx = target_position.x - position.x;
+        let dy = target_position.y - position.y;
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 1) {
+            let angle = Math.atan2(dy, dx);
+
+            rotation = angle * (180 / Math.PI);
+
+            let step = Math.min(speed, distance);
+
+            let new_x = position.x + Math.cos(angle) * step;
+            let new_y = position.y + Math.sin(angle) * step;
+
+            let max_x = Math.max(0, container.clientWidth - bactery.offsetWidth);
+            let max_y = Math.max(0, container.clientHeight - bactery.offsetHeight);
+
+            bactery.style.left =
+                Math.max(0, Math.min(new_x, max_x)) + "px";
+
+            bactery.style.top =
+                Math.max(0, Math.min(new_y, max_y)) + "px";
+
+        } else if (!nearest_food) {
+            generate_random_target();
+        }
+
+        animation_scale = 1;
+        update_bactery_transform();
+    }
+
+    // eating system
+    function eating_food() {
+        eating_timeout_timer += 33;
+
+        animation_scale =
+            1 + Math.sin(eating_timeout_timer * 0.02) * 0.08;
+
+        update_bactery_transform();
+
+        if (eating_timeout_timer >= eating_duration) {
+            eating_timeout_timer = 0;
+            animation_scale = 1;
+
+            if (food_eaten >= growth_threshold) {
+                set_state("growing");
+            } else {
+                resting_timeout_timer = 0;
+                set_state("resting");
+            }
+        }
+    }
+
+    // growing system
+    function grow() {
+        if (scale < maximum_scale) {
+            scale = Math.min(maximum_scale, scale + 0.2);
+            total_growth++;
+        }
+
+        food_eaten = 0;
+        animation_scale = 1;
+
+        update_bactery_transform();
+
+        let position = get_bactery_position();
+
+        let max_x = Math.max(0, container.clientWidth - bactery.offsetWidth);
+        let max_y = Math.max(0, container.clientHeight - bactery.offsetHeight);
+
+        bactery.style.left = Math.min(position.x, max_x) + "px";
+        bactery.style.top = Math.min(position.y, max_y) + "px";
+
+        trigger_animation(bactery, "growth-animation");
+
+        resting_timeout_timer = 0;
+        set_state("resting");
+    }
+
+    // resting system
+    function resting_timeout() {
+        resting_timeout_timer += 33;
+
+        if (resting_timeout_timer >= resting_duration) {
+            resting_timeout_timer = 0;
+            generate_random_target();
+            set_state("moving");
+        }
+    }
+
+    // idle system
+    function idle_timeout() {
+        idle_timeout_timer += 33;
+
+        if (idle_timeout_timer >= 1000) {
+            idle_timeout_timer = 0;
+            generate_random_target();
+            set_state("moving");
+        }
+    }
+
+    // spawn predator
+    function spawn_predator() {
+        if (predator !== null) {
+            return;
+        }
+
+        let enemy = document.createElement("img");
+
+        enemy.id = "predator";
+        enemy.src = "predator.png";
+        enemy.alt = "Predator";
+
+        let side = Math.floor(Math.random() * 4);
+
+        let max_x = container.clientWidth - predator_width;
+        let max_y = container.clientHeight - predator_height;
+
+        let x = 0;
+        let y = 0;
+
+        if (side === 0) {
+            x = Math.random() * max_x;
+            y = 0;
+        } else if (side === 1) {
+            x = max_x;
+            y = Math.random() * max_y;
+        } else if (side === 2) {
+            x = Math.random() * max_x;
+            y = max_y;
+        } else {
+            x = 0;
+            y = Math.random() * max_y;
+        }
+
+        enemy.style.left = x + "px";
+        enemy.style.top = y + "px";
+
+        container.appendChild(enemy);
+
+        predator = {
+            element: enemy,
+            x: x,
+            y: y,
+            age: 0,
+            removing: false
+        };
+
+        trigger_animation(enemy, "predator-enter");
+    }
+
+    // remove predator
+    function remove_predator() {
+        if (predator === null || predator.removing) {
+            return;
+        }
+
+        let old_predator = predator;
+        old_predator.removing = true;
+
+        old_predator.element.classList.remove("predator-enter");
+        trigger_animation(old_predator.element, "predator-exit");
+
+        setTimeout(function() {
+            old_predator.element.remove();
+
+            if (predator === old_predator) {
+                predator = null;
+                predator_spawn_timer = 0;
+                predator_spawn_delay = random_spawn_delay();
+            }
+        }, 450);
+
+        if (states.fleet) {
+            generate_random_target();
+            set_state("moving");
+        }
+    }
+
+    // get predator center
+    function get_predator_center() {
+        if (predator === null) {
+            return null;
+        }
+
+        return {
+            x: predator.x + predator_width / 2,
+            y: predator.y + predator_height / 2
+        };
+    }
+
+    // get predator distance
+    function get_predator_distance() {
+        if (predator === null || predator.removing) {
+            return Infinity;
+        }
+
+        let center = get_bactery_center();
+        let enemy = get_predator_center();
+
+        let dx = center.x - enemy.x;
+        let dy = center.y - enemy.y;
+
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    // detect predator
+    function enemy_nearby() {
+        if (predator === null || predator.removing) {
+            return false;
+        }
+
+        return get_predator_distance() <= predator_detection_range;
+    }
+
+    // rotate predator smoothly
+    function rotate_predator(angle) {
+        let difference = angle - predator_angle;
+
+        while (difference > Math.PI) {
+            difference -= Math.PI * 2;
+        }
+
+        while (difference < -Math.PI) {
+            difference += Math.PI * 2;
+        }
+
+        predator_angle += difference * predator_turn_speed;
+
+        let degrees = predator_angle * (180 / Math.PI);
+
+        // The image naturally faces right.
+        predator.element.style.transform =
+            "rotate(" + degrees + "deg)";
+    }
+
+    // move predator toward bacteria
+    function update_predator() {
+        if (predator === null) {
+            predator_spawn_timer += 33;
+
+            if (predator_spawn_timer >= predator_spawn_delay) {
+                spawn_predator();
+            }
+
+            return;
+        }
+
+        if (predator.removing) {
+            return;
+        }
+
+        predator.age += 33;
+
+        if (predator.age >= predator_lifetime) {
+            remove_predator();
+            return;
+        }
+
+        let center = get_bactery_center();
+        let enemy = get_predator_center();
+
+        let dx = center.x - enemy.x;
+        let dy = center.y - enemy.y;
+
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > 1) {
+            let angle = Math.atan2(dy, dx);
+
+            rotate_predator(angle);
+
+            let step = Math.min(predator_speed, distance);
+
+            predator.x += Math.cos(angle) * step;
+            predator.y += Math.sin(angle) * step;
+        }
+
+        predator.element.style.left = predator.x + "px";
+        predator.element.style.top = predator.y + "px";
+    }
+
+    // start fleeing
+    function fleet_to() {
+        set_state("fleet");
+    }
+
+    // flee continuously away from predator
+    function flee_from_predator() {
+        if (predator === null || predator.removing) {
+            generate_random_target();
+            set_state("moving");
+            return;
+        }
+
+        let center = get_bactery_center();
+        let enemy = get_predator_center();
+
+        let dx = center.x - enemy.x;
+        let dy = center.y - enemy.y;
+
+        let distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance > predator_safe_range) {
+            generate_random_target();
+            set_state("moving");
+            return;
+        }
+
+        if (distance < 1) {
+            dx = 1;
+            dy = 0;
+            distance = 1;
+        }
+
+        let direction_x = dx / distance;
+        let direction_y = dy / distance;
+
+        let position = get_bactery_position();
+
+        let max_x = Math.max(0, container.clientWidth - bactery.offsetWidth);
+        let max_y = Math.max(0, container.clientHeight - bactery.offsetHeight);
+
+        let new_x = position.x + direction_x * speed * 1.6;
+        let new_y = position.y + direction_y * speed * 1.6;
+
+        new_x = Math.max(0, Math.min(new_x, max_x));
+        new_y = Math.max(0, Math.min(new_y, max_y));
+
+        bactery.style.left = new_x + "px";
+        bactery.style.top = new_y + "px";
+
+        rotation = Math.atan2(direction_y, direction_x) * (180 / Math.PI);
+
+        animation_scale = 1;
+        update_bactery_transform();
+    }
+
+    // update information
+    function update_ui() {
+        let current_status = "unknown";
+
+        for (let key in states) {
+            if (states[key]) {
+                current_status = key;
+                break;
+            }
+        }
+
+        document.getElementById("status").innerText =
+            current_status === "fleet" ? "Fleeing" : current_status;
+
+        document.getElementById("speed").innerText =
+            speed.toFixed(1) + " px/frame";
+
+        document.getElementById("eaten").innerText =
+            food_eaten;
+
+        document.getElementById("scale").innerText =
+            scale.toFixed(2) + "x";
+
+        document.getElementById("remaining").innerText =
+            foods.length;
+
+        document.getElementById("growth").innerText =
+            total_growth;
+
+        document.getElementById("progress-text").innerText =
+            food_eaten + "/" + growth_threshold;
+
+        document.getElementById("growth-progress").style.width =
+            Math.min(100, (food_eaten / growth_threshold) * 100) + "%";
+
+        document.getElementById("predator-status").innerText =
+            predator === null || predator.removing
+                ? "None"
+                : enemy_nearby() ? "Danger!" : "Nearby";
+    }
+
+    // game loop
+    function game_loop() {
+        update_predator();
+
+        if (enemy_nearby()) {
+            if (!states.fleet) {
+                fleet_to();
+            }
+
+            flee_from_predator();
+
+        } else if (states.fleet) {
+            generate_random_target();
+            set_state("moving");
+
+        } else if (states.growing) {
+            grow();
+
+        } else if (states.eating) {
+            eating_food();
+
+        } else if (states.resting) {
+            resting_timeout();
+
+        } else if (states.idle) {
+            idle_timeout();
+
+        } else if (states.moving) {
+            if (food_nearby()) {
+                eating_food();
+            } else {
+                move_to();
+            }
+        }
+
+        update_ui();
+    }
+
+    // start game
+    initialize();
+
+    setInterval(game_loop, 33);
+
+</script>
+
+</body>
+</html>
